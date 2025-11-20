@@ -1,4 +1,0 @@
-project_id = "ivttumdbxpzpogzqquid"
-
-[functions.check-pdf]
-verify_jwt = false

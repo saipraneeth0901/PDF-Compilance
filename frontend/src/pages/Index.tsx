@@ -4,7 +4,6 @@ import { RulesInput } from "@/components/RulesInput";
 import { ResultsTable } from "@/components/ResultsTable";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
 
 interface CheckResult {
   rule: string;
@@ -49,20 +48,30 @@ const Index = () => {
       reader.onloadend = async () => {
         const base64File = reader.result as string;
         
-        const { data, error } = await supabase.functions.invoke('check-pdf', {
-          body: {
-            file: base64File,
-            fileName: file.name,
-            rules: filledRules,
-          },
-        });
+        try {
+          const response = await fetch('http://localhost:3001/check-pdf', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              file: base64File,
+              fileName: file.name,
+              rules: filledRules,
+            }),
+          });
 
-        if (error) {
-          console.error('Error checking PDF:', error);
-          toast.error("Failed to check PDF. Please try again.");
-        } else {
+          if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error || 'Failed to check PDF');
+          }
+
+          const data = await response.json();
           setResults(data.results);
           toast.success("PDF checked successfully!");
+        } catch (error) {
+          console.error('Error checking PDF:', error);
+          toast.error(error.message || "Failed to check PDF. Please try again.");
         }
         
         setIsChecking(false);

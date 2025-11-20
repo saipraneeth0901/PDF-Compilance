@@ -1,13 +1,13 @@
-# AI PDF Rule Checker
+# PDF Compliance Checker
 
 This application allows you to upload PDF documents and check them against custom rules using AI analysis.
 
-## Features
+## Project Structure
 
-- Upload PDF documents for analysis
-- Define custom compliance rules
-- Get AI-powered analysis with evidence and confidence scores
-- View detailed results in an easy-to-understand table
+The project is organized into two main parts:
+
+- `frontend/` - React frontend application
+- `backend/` - Node.js Express backend API
 
 ## Getting Started
 
@@ -15,79 +15,74 @@ This application allows you to upload PDF documents and check them against custo
 
 - Node.js (version 16 or higher)
 - npm (comes with Node.js)
+- An OpenAI API key (for AI analysis)
 
 ### Installation
 
-1. Clone the repository:
-   ```bash
-   git clone <YOUR_GIT_URL>
-   ```
-
-2. Navigate to the project directory:
-   ```bash
-   cd <YOUR_PROJECT_NAME>
-   ```
-
-3. Install dependencies:
+1. Install root dependencies:
    ```bash
    npm install
    ```
 
+2. Install frontend dependencies:
+   ```bash
+   cd frontend
+   npm install
+   cd ..
+   ```
+
+3. Install backend dependencies:
+   ```bash
+   cd backend
+   npm install
+   cd ..
+   ```
+
+4. Set up your OpenAI API key:
+   - Get an API key from [OpenAI Platform](https://platform.openai.com/api-keys)
+   - Add it to `backend/.env` file:
+     ```
+     OPENAI_API_KEY=your_openai_api_key_here
+     ```
+
 ### Running the Application
 
-To start the development server:
+To start both frontend and backend in development mode:
 
 ```bash
 npm run dev
 ```
 
-The application will be available at:
-- Local: http://localhost:8080
-- Network: http://[your-network-ip]:8080
+To start only the frontend:
+
+```bash
+npm run dev:frontend
+```
+
+To start only the backend:
+
+```bash
+npm run dev:backend
+```
 
 ### Building for Production
 
-To create a production build:
+To create a production build of the frontend:
 
 ```bash
 npm run build
 ```
 
-To preview the production build locally:
-
-```bash
-npm run preview
-```
-
-## Project Structure
-
-- `src/` - Main source code
-  - `components/` - React components
-  - `pages/` - Page components
-  - `integrations/` - External service integrations (Supabase)
-  - `lib/` - Utility functions
-- `supabase/` - Supabase functions
-- `public/` - Static assets
-
 ## Technologies Used
 
+### Frontend
 - Vite - Build tool
 - React - UI library
 - TypeScript - Type safety
 - Tailwind CSS - Styling
 - shadcn/ui - UI components
-- Supabase - Backend services
-- React Query - Data fetching and state management
 
-## Deployment
-
-This project can be deployed to any hosting platform that supports static sites:
-
-1. Build the project using `npm run build`
-2. Deploy the contents of the `dist/` folder to your hosting provider
-
-Common deployment options include:
-- Netlify
-- Vercel
-- GitHub Pages
-- AWS S3
+### Backend
+- Node.js - Runtime environment
+- Express - Web framework
+- OpenAI API - AI analysis

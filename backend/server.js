@@ -1,34 +1,52 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+const express = require('express');
+const cors = require('cors');
+const dotenv = require('dotenv');
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-};
+// Load environment variables
+dotenv.config();
 
-interface CheckResult {
-  rule: string;
-  status: "pass" | "fail";
-  evidence: string;
-  reasoning: string;
-  confidence: number;
-}
+const app = express();
+const PORT = process.env.PORT || 3001;
 
-serve(async (req) => {
-  if (req.method === 'OPTIONS') {
-    return new Response(null, { headers: corsHeaders });
-  }
+// Middleware
+app.use(cors());
+app.use(express.json({ limit: '10mb' }));
 
+// Health check endpoint
+app.get('/health', (req, res) => {
+  res.json({ status: 'OK', message: 'PDF Compliance Backend is running' });
+});
+
+// PDF check endpoint
+app.post('/check-pdf', async (req, res) => {
   try {
-    const { file, fileName, rules } = await req.json();
+    const { file, fileName, rules } = req.body;
+    
     console.log(`Processing PDF: ${fileName} with ${rules.length} rules`);
 
     // Extract text from PDF
-    const pdfText = await extractTextFromPDF(file);
+    const pdfText = extractTextFromPDF(file);
     console.log(`Extracted ${pdfText.length} characters from PDF`);
 
     // Check each rule using LLM
-    const results: CheckResult[] = [];
-    const OPENAI_API_KEY = Deno.env.get('OPENAI_API_KEY');
+    const results = [];
+    const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
+
+    // If no API key, return mock results for development
+    if (!OPENAI_API_KEY) {
+      console.log('No OpenAI API key found, returning mock results');
+      for (const rule of rules) {
+        results.push({
+          rule: rule,
+          status: "pass",
+          evidence: "This is mock evidence from the PDF text...",
+          reasoning: "This is mock reasoning for the rule check.",
+          confidence: Math.floor(Math.random() * 40) + 60 // Random confidence between 60-100
+        });
+      }
+      
+      return res.json({ results });
+    }
 
     for (const rule of rules) {
       console.log(`Checking rule: ${rule}`);
@@ -62,7 +80,7 @@ Return only JSON:
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({
-            model: 'gpt-4o-mini',
+            model: 'gpt-3.5-turbo',
             messages: [
               { role: 'user', content: prompt }
             ],
@@ -75,17 +93,11 @@ Return only JSON:
           console.error(`AI API error: ${response.status} - ${errorText}`);
           
           if (response.status === 429) {
-            return new Response(
-              JSON.stringify({ error: 'Rate limit exceeded. Please try again later.' }),
-              { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-            );
+            return res.status(429).json({ error: 'Rate limit exceeded. Please try again later.' });
           }
           
           if (response.status === 402) {
-            return new Response(
-              JSON.stringify({ error: 'Payment required. Please check your API key.' }),
-              { status: 402, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-            );
+            return res.status(402).json({ error: 'Payment required. Please check your API key.' });
           }
 
           throw new Error(`AI API error: ${response.status}`);
@@ -116,22 +128,16 @@ Return only JSON:
       }
     }
 
-    return new Response(
-      JSON.stringify({ results }),
-      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    );
+    res.json({ results });
 
   } catch (error) {
     console.error('Error in check-pdf function:', error);
     const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-    return new Response(
-      JSON.stringify({ error: errorMessage }),
-      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    );
+    res.status(500).json({ error: errorMessage });
   }
 });
 
-async function extractTextFromPDF(base64File: string): Promise<string> {
+function extractTextFromPDF(base64File) {
   try {
     // Remove data URL prefix if present
     const base64Data = base64File.includes(',') 
@@ -184,3 +190,8 @@ async function extractTextFromPDF(base64File: string): Promise<string> {
     throw new Error(`Failed to extract text from PDF: ${errorMessage}`);
   }
 }
+
+app.listen(PORT, () => {
+  console.log(`PDF Compliance Backend listening on port ${PORT}`);
+  console.log(`Health check: http://localhost:${PORT}/health`);
+});
